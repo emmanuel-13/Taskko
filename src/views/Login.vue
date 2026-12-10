@@ -18,6 +18,18 @@ const errorMessage = ref("");
 const isLoading = ref(false);
 const showVerification = ref(false);
 const pendingPhone = ref("");
+const overviewStorageKey = "daymark:login-overview-seen";
+const showOverview = ref(localStorage.getItem(overviewStorageKey) !== "true");
+
+function dismissOverview() {
+  localStorage.setItem(overviewStorageKey, "true");
+  showOverview.value = false;
+}
+
+function getStarted() {
+  dismissOverview();
+  void router.push({ name: "Register" });
+}
 
 function getErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
@@ -213,5 +225,105 @@ async function handlePhoneVerified() {
       @close="showVerification = false"
       @verified="handlePhoneVerified"
     />
+
+    <div
+      v-if="showOverview"
+      class="fixed inset-0 z-100 grid place-items-center overflow-y-auto bg-slate-950/70 p-4 backdrop-blur-sm"
+      @click.self="dismissOverview"
+      @keydown.esc="dismissOverview"
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="overview-title"
+        aria-describedby="overview-description"
+        class="relative my-auto w-full max-w-xl overflow-hidden rounded-3xl border border-white/10 bg-white text-slate-900 shadow-2xl dark:bg-slate-900 dark:text-white"
+      >
+        <div class="relative overflow-hidden bg-linear-to-br from-indigo-700 via-blue-700 to-violet-700 px-6 py-8 text-white sm:px-9 sm:py-10">
+          <div class="pointer-events-none absolute -right-12 -top-20 size-56 rounded-full border border-white/15"></div>
+          <div class="pointer-events-none absolute -right-4 -top-12 size-36 rounded-full border border-white/15"></div>
+          <button
+            type="button"
+            aria-label="Close welcome overview"
+            class="absolute right-4 top-4 grid size-10 place-items-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            @click="dismissOverview"
+          >
+            <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </button>
+          <span class="relative grid size-12 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/20">
+            <svg viewBox="0 0 24 24" fill="none" class="size-7" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m8 12 2.5 2.5L16.5 8M5.5 3.75h13A2.75 2.75 0 0 1 21.25 6.5v13A1.75 1.75 0 0 1 19.5 21.25h-13A2.75 2.75 0 0 1 3.75 18.5v-12A2.75 2.75 0 0 1 6.5 3.75Z" />
+            </svg>
+          </span>
+          <p class="relative mt-5 text-xs font-bold uppercase tracking-[0.2em] text-indigo-100">Welcome to Daymark</p>
+          <h2 id="overview-title" class="relative mt-2 max-w-md text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
+            A little more focus, one day at a time.
+          </h2>
+          <p id="overview-description" class="relative mt-3 max-w-lg text-sm leading-6 text-blue-50 sm:text-base">
+            Keep your plans organized, notice your progress, and make room for ideas that matter.
+          </p>
+        </div>
+
+        <div class="p-6 sm:p-9">
+          <ul class="space-y-4">
+            <li class="flex gap-4">
+              <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-400/10 dark:text-indigo-300" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.8">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 6h12M8 12h12M8 18h12M3.5 6h.01M3.5 12h.01M3.5 18h.01" />
+                </svg>
+              </span>
+              <div>
+                <h3 class="font-bold text-slate-900 dark:text-white">Make tasks manageable</h3>
+                <p class="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-200">Add tasks, arrange what matters, and keep completed work out of your way.</p>
+              </div>
+            </li>
+            <li class="flex gap-4">
+              <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.8">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 19V5m0 14h16M8 15v-4m4 4V7m4 8v-6" />
+                </svg>
+              </span>
+              <div>
+                <h3 class="font-bold text-slate-900 dark:text-white">See your progress</h3>
+                <p class="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-200">Use your workspace to see what you’ve finished and what’s next.</p>
+              </div>
+            </li>
+            <li class="flex gap-4">
+              <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.8">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 4.75h14A1.75 1.75 0 0 1 20.75 6.5v13A1.75 1.75 0 0 1 19 21.25H5A1.75 1.75 0 0 1 3.25 19.5v-13A1.75 1.75 0 0 1 5 4.75ZM7 8h10M7 12h10M7 16h6" />
+                </svg>
+              </span>
+              <div>
+                <h3 class="font-bold text-slate-900 dark:text-white">Explore thoughtful reads</h3>
+                <p class="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-200">Visit the journal for perspectives and practical ideas for your day.</p>
+              </div>
+            </li>
+          </ul>
+
+          <div class="mt-7 flex flex-col-reverse gap-3 border-t border-slate-100 pt-6 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+            <button
+              type="button"
+              class="rounded-xl px-4 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white"
+              @click="dismissOverview"
+            >
+              I’ll look around first
+            </button>
+            <button
+              type="button"
+              class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-700 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-700/20 transition hover:bg-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
+              @click="getStarted"
+            >
+              Get started
+              <svg viewBox="0 0 24 24" fill="none" class="size-4" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
   </section>
 </template>

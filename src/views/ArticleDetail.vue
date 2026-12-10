@@ -30,8 +30,8 @@
       </router-link>
     </div>
 
-    <article v-else-if="article" class="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div class="relative flex min-h-52 items-end overflow-hidden bg-gradient-to-br from-slate-950 via-indigo-950 to-violet-800 p-6 sm:min-h-64 sm:p-9">
+    <article v-else-if="article" class="overflow-hidden rounded-4xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div class="relative flex min-h-52 items-end overflow-hidden bg-linear-to-br from-slate-950 via-indigo-950 to-violet-800 p-6 sm:min-h-64 sm:p-9">
         <div class="absolute -right-10 -top-32 size-80 rounded-full border border-white/10"></div>
         <div class="absolute right-10 -top-20 size-56 rounded-full border border-white/10"></div>
         <div class="relative flex w-full flex-wrap items-end justify-between gap-4">

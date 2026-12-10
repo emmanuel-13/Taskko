@@ -1634,7 +1634,7 @@ async function confirmTaskDeletion() {
 
     <div
       v-if="pendingDeleteTask"
-      class="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/70 p-4"
+      class="fixed inset-0 z-70 flex items-center justify-center bg-slate-950/70 p-4"
       @click.self="cancelTaskDeletion"
     >
       <section
@@ -1650,7 +1650,7 @@ async function confirmTaskDeletion() {
         <h2 id="delete-task-title" class="mt-2 text-xl font-bold text-slate-950 dark:text-white">
           Are you sure you want to delete this task?
         </h2>
-        <p class="mt-3 break-words text-sm text-slate-600 dark:text-slate-200">
+        <p class="mt-3 wrap-break-word text-sm text-slate-600 dark:text-slate-200">
           “{{ pendingDeleteTask.title }}” will be permanently deleted.
         </p>
         <div class="mt-6 flex justify-end gap-3">
