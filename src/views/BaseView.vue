@@ -116,10 +116,10 @@ async function handleLogout() {
             :to="{ name: 'Login' }"
             title="Sign in"
             aria-label="Sign in"
-            class="header-icon-control grid size-8 place-items-center rounded-full text-blue-700 transition hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:text-blue-300 dark:hover:text-blue-200 dark:focus-visible:outline-blue-300 sm:size-9"
+            class="header-icon-control grid size-9 shrink-0 place-items-center rounded-full p-0 leading-none text-blue-700 transition hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:text-blue-300 dark:hover:text-blue-200 dark:focus-visible:outline-blue-300"
             :style="{ color: darkMode ? '#60a5fa' : '#2563eb' }"
           >
-            <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" class="block size-5" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 8V5.75A1.75 1.75 0 0 0 13.25 4h-7.5A1.75 1.75 0 0 0 4 5.75v12.5A1.75 1.75 0 0 0 5.75 20h7.5A1.75 1.75 0 0 0 15 18.25V16M10 12h10m0 0-3.5-3.5M20 12l-3.5 3.5" />
             </svg>
             <span class="sr-only">Sign in</span>
@@ -130,15 +130,15 @@ async function handleLogout() {
             :title="darkMode ? 'Switch to light mode' : 'Switch to dark mode'"
             :aria-label="darkMode ? 'Switch to light mode' : 'Switch to dark mode'"
             :aria-pressed="darkMode"
-            class="header-icon-control grid size-8 place-items-center rounded-full text-blue-700 transition hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:text-blue-300 dark:hover:text-blue-200 dark:focus-visible:outline-blue-300 sm:size-9"
+            class="header-icon-control grid size-9 shrink-0 place-items-center rounded-full p-0 leading-none text-blue-700 transition hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:text-blue-300 dark:hover:text-blue-200 dark:focus-visible:outline-blue-300"
             :style="{ color: darkMode ? '#60a5fa' : '#2563eb' }"
             @click="darkMode = !darkMode"
           >
-            <svg v-if="darkMode" viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <svg v-if="darkMode" viewBox="0 0 24 24" fill="none" class="block size-5" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
               <circle cx="12" cy="12" r="4" />
               <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
             </svg>
-            <svg v-else viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <svg v-else viewBox="0 0 24 24" fill="none" class="block size-5" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.7 8.7 0 1 0 20.2 15.1Z" />
             </svg>
           </button>
@@ -193,7 +193,7 @@ async function handleLogout() {
         <span class="max-w-20 truncate text-[10px] font-semibold text-slate-600 dark:text-white">{{ userLabel }}</span>
       </router-link>
       <button type="button" title="Sign out" aria-label="Sign out" class="header-icon-control grid size-10 place-items-center text-blue-700 transition hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:text-blue-300 dark:hover:text-blue-200 dark:focus-visible:outline-blue-300" :style="{ color: darkMode ? '#60a5fa' : '#2563eb' }" @click="handleLogout">
-        <svg viewBox="0 0 24 24" fill="none" class="size-6" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" class="block size-6" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" d="M9 8V5.75A1.75 1.75 0 0 1 10.75 4h7.5A1.75 1.75 0 0 1 20 5.75v12.5A1.75 1.75 0 0 1 18.25 20h-7.5A1.75 1.75 0 0 1 9 18.25V16M14 12H4m0 0 3.5-3.5M4 12l3.5 3.5" />
         </svg>
         <span class="sr-only">Sign out</span>
@@ -207,11 +207,11 @@ async function handleLogout() {
         :style="{ color: darkMode ? '#60a5fa' : '#2563eb' }"
         @click="darkMode = !darkMode"
       >
-        <svg v-if="darkMode" viewBox="0 0 24 24" fill="none" class="size-6" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <svg v-if="darkMode" viewBox="0 0 24 24" fill="none" class="block size-6" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
           <circle cx="12" cy="12" r="4" />
           <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
         </svg>
-        <svg v-else viewBox="0 0 24 24" fill="none" class="size-6" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <svg v-else viewBox="0 0 24 24" fill="none" class="block size-6" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.7 8.7 0 1 0 20.2 15.1Z" />
         </svg>
         <span class="sr-only">{{ darkMode ? "Switch to light mode" : "Switch to dark mode" }}</span>
@@ -242,6 +242,11 @@ async function handleLogout() {
   padding: 0;
   background: transparent;
   box-shadow: none;
+}
+
+.header-icon-control svg {
+  display: block;
+  flex: none;
 }
 
 .header-icon-control:hover,

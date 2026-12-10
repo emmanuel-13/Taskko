@@ -1358,7 +1358,7 @@ async function deleteTodo(id: Task["id"]) {
           v-for="task in paginatedTasks"
           :key="task.id"
           :draggable="filter === 'All' && !searchQuery.trim()"
-          class="group flex min-h-20 items-center gap-4 px-5 py-4 transition hover:bg-slate-50/80 dark:hover:bg-slate-800/40 sm:px-6"
+          class="group flex min-h-20 items-center gap-4 bg-white px-5 py-4 transition hover:bg-slate-50/80 dark:bg-slate-900 dark:hover:bg-slate-800/40 sm:px-6"
           :class="draggedTaskId === task.id ? 'opacity-50' : ''"
           @dragstart="startTaskDrag($event, task)"
           @dragend="draggedTaskId = null"
@@ -1726,26 +1726,26 @@ async function deleteTodo(id: Task["id"]) {
   transform: translateY(5px);
 }
 
-:global(.dark) .task-create-form {
+:global(.dark .task-create-form) {
   border-color: #333d35;
   background: #242e27;
   box-shadow: 0 4px 14px rgb(0 0 0 / 15%);
 }
 
-:global(.dark) .task-create-input {
+:global(.dark .task-create-input) {
   color: #f4f2e9;
 }
 
-:global(.dark) .task-create-input::placeholder {
+:global(.dark .task-create-input::placeholder) {
   color: #969d8e;
 }
 
-:global(.dark) .task-delete-button:hover:not(:disabled) {
+:global(.dark .task-delete-button:hover:not(:disabled)) {
   background: rgb(147 94 80 / 18%);
   color: #d7a999;
 }
 
-:global(.dark) .task-delete-button {
+:global(.dark .task-delete-button) {
   color: #93c5fd;
 }
 

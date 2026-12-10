@@ -5,12 +5,18 @@ import axios from "axios";
 import { useAuthStore } from "../store/auth";
 import type { RegisterDetails } from "../types";
 import PhoneVerificationModal from "../components/PhoneVerificationModal.vue";
+import {
+  isValidNationalMobileNumber,
+  sanitizeNationalMobileInput,
+} from "../utils/phone";
 
 const authStore = useAuthStore();
 const router = useRouter();
 const errorMessage = ref("");
 const isLoading = ref(false);
 const showVerification = ref(false);
+const showPassword1 = ref(false);
+const showPassword2 = ref(false);
 
 const form = reactive<RegisterDetails>({
   email: "",
@@ -33,8 +39,19 @@ function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong. Please try again.";
 }
 
+function handlePhoneInput(event: Event) {
+  const input = event.currentTarget;
+  if (!(input instanceof HTMLInputElement)) return;
+  form.phone_number = sanitizeNationalMobileInput(input.value);
+  input.value = form.phone_number;
+}
+
 async function handleRegister() {
   errorMessage.value = "";
+  if (!isValidNationalMobileNumber(form.phone_number)) {
+    errorMessage.value = "Enter an 11-digit mobile number starting with 0. Do not include +234.";
+    return;
+  }
   if (form.password1 !== form.password2) {
     errorMessage.value = "Your passwords do not match.";
     return;
@@ -127,18 +144,40 @@ async function handlePhoneVerified() {
 
         <div class="space-y-2">
           <label for="register-phone" class="block text-sm font-semibold text-slate-700 dark:text-white">Phone number</label>
-          <input id="register-phone" v-model="form.phone_number" type="tel" inputmode="numeric" autocomplete="tel" required :disabled="isLoading" placeholder="Enter your phone number" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
+          <input id="register-phone" :value="form.phone_number" type="tel" inputmode="numeric" autocomplete="tel-national" minlength="11" maxlength="11" pattern="0[789][0-9]{9}" required :disabled="isLoading" placeholder="08012345678" @input="handlePhoneInput" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
           <div class="space-y-2">
             <label for="register-password" class="block text-sm font-semibold text-slate-700 dark:text-white">Password</label>
-            <input id="register-password" v-model="form.password1" type="password" autocomplete="new-password" required :disabled="isLoading" placeholder="Create password" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
+            <div class="relative">
+              <input id="register-password" v-model="form.password1" :type="showPassword1 ? 'text' : 'password'" autocomplete="new-password" required :disabled="isLoading" placeholder="Create password" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 pr-16 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
+              <button type="button" class="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-lg p-0 leading-none text-indigo-700 transition hover:text-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:opacity-50 dark:text-indigo-300" :aria-label="showPassword1 ? 'Hide password' : 'Show password'" :aria-pressed="showPassword1" :disabled="isLoading" @click="showPassword1 = !showPassword1">
+                <svg v-if="!showPassword1" viewBox="0 0 24 24" fill="none" class="block size-5" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-6.75 9.75-6.75S21.75 12 21.75 12s-3.5 6.75-9.75 6.75S2.25 12 2.25 12Z" />
+                  <circle cx="12" cy="12" r="2.75" />
+                </svg>
+                <svg v-else viewBox="0 0 24 24" fill="none" class="block size-5" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m3 3 18 18M10.58 10.58a2 2 0 0 0 2.83 2.83M9.88 5.08A10.7 10.7 0 0 1 12 4.88c6.25 0 9.75 7.12 9.75 7.12a17 17 0 0 1-3.08 3.92M6.23 6.23C3.68 7.95 2.25 12 2.25 12s3.5 7.12 9.75 7.12c1.2 0 2.3-.27 3.3-.72" />
+                </svg>
+              </button>
+            </div>
           </div>
 
           <div class="space-y-2">
             <label for="register-confirm-password" class="block text-sm font-semibold text-slate-700 dark:text-white">Confirm password</label>
-            <input id="register-confirm-password" v-model="form.password2" type="password" autocomplete="new-password" required :disabled="isLoading" placeholder="Repeat password" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
+            <div class="relative">
+              <input id="register-confirm-password" v-model="form.password2" :type="showPassword2 ? 'text' : 'password'" autocomplete="new-password" required :disabled="isLoading" placeholder="Repeat password" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 pr-16 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
+              <button type="button" class="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-lg p-0 leading-none text-indigo-700 transition hover:text-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:opacity-50 dark:text-indigo-300" :aria-label="showPassword2 ? 'Hide confirmation password' : 'Show confirmation password'" :aria-pressed="showPassword2" :disabled="isLoading" @click="showPassword2 = !showPassword2">
+                <svg v-if="!showPassword2" viewBox="0 0 24 24" fill="none" class="block size-5" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12s3.5-6.75 9.75-6.75S21.75 12 21.75 12s-3.5 6.75-9.75 6.75S2.25 12 2.25 12Z" />
+                  <circle cx="12" cy="12" r="2.75" />
+                </svg>
+                <svg v-else viewBox="0 0 24 24" fill="none" class="block size-5" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m3 3 18 18M10.58 10.58a2 2 0 0 0 2.83 2.83M9.88 5.08A10.7 10.7 0 0 1 12 4.88c6.25 0 9.75 7.12 9.75 7.12a17 17 0 0 1-3.08 3.92M6.23 6.23C3.68 7.95 2.25 12 2.25 12s3.5 7.12 9.75 7.12c1.2 0 2.3-.27 3.3-.72" />
+                </svg>
+              </button>
+            </div>
           </div>
         </div>
 
