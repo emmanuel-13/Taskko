@@ -297,8 +297,9 @@ export const useAuthStore = defineStore('auth', () => {
         applyProfileResponse(data);
     }
 
-    async function createTodo(title: string): Promise<void> {
-        await api.post<Task>("/todos/", { title, completed: false });
+    async function createTodo(title: string): Promise<Task> {
+        const { data } = await api.post<Task>("/todos/", { title, completed: false });
+        return data;
     }
 
     async function updateTodo(id: Task["id"], title: string): Promise<void> {

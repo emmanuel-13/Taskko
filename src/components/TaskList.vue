@@ -28,6 +28,9 @@ const newTask = ref("");
 const editingId = ref<Task["id"] | null>(null);
 const editingTitle = ref("");
 const editingInput = ref<HTMLInputElement | null>(null);
+const draggedTaskId = ref<Task["id"] | null>(null);
+const archivedTasks = ref<Task[]>([]);
+const archiveModalOpen = ref(false);
 const currentPage = ref(1);
 const pageSize = 3;
 const totalTaskCount = ref(0);
@@ -52,6 +55,86 @@ let unmounted = false;
 let sessionExpired = false;
 let reconnectAttempts = 0;
 let connectionAttemptInProgress = false;
+
+function taskOrderStorageKey(): string {
+  return `task-order:${authStore.user?.id ?? "default"}`;
+}
+
+function taskArchiveStorageKey(): string {
+  return `task-archive:${authStore.user?.id ?? "default"}`;
+}
+
+function isArchivedTask(value: unknown): value is Task {
+  if (typeof value !== "object" || value === null) return false;
+  const task = value as Record<string, unknown>;
+  return (
+    (typeof task.id === "string" || typeof task.id === "number") &&
+    typeof task.title === "string" &&
+    task.completed === true &&
+    typeof task.created_at === "string" &&
+    typeof task.updated_at === "string"
+  );
+}
+
+function readArchivedTasks(): Task[] {
+  const storedTasks = localStorage.getItem(taskArchiveStorageKey());
+  if (!storedTasks) return [];
+
+  try {
+    const parsed: unknown = JSON.parse(storedTasks);
+    if (Array.isArray(parsed) && parsed.every(isArchivedTask)) return parsed;
+    localStorage.removeItem(taskArchiveStorageKey());
+    return [];
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    localStorage.removeItem(taskArchiveStorageKey());
+    return [];
+  }
+}
+
+function readTaskOrder(): string[] {
+  const storedOrder = localStorage.getItem(taskOrderStorageKey());
+  if (!storedOrder) return [];
+
+  try {
+    const parsed: unknown = JSON.parse(storedOrder);
+    if (Array.isArray(parsed)) {
+      const ids = parsed.filter(
+        (id: unknown): id is string => typeof id === "string",
+      );
+      if (ids.length === parsed.length) return ids;
+    }
+    localStorage.removeItem(taskOrderStorageKey());
+    return [];
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    localStorage.removeItem(taskOrderStorageKey());
+    return [];
+  }
+}
+
+function orderTasks(tasks: Task[], preferredTaskId?: Task["id"]): Task[] {
+  const savedOrder = new Map(readTaskOrder().map((id, index) => [id, index]));
+
+  return tasks
+    .map((task, index) => ({ task, index }))
+    .sort((first, second) => {
+      const completionOrder = Number(first.task.completed) - Number(second.task.completed);
+      if (completionOrder !== 0) return completionOrder;
+
+      if (preferredTaskId !== undefined) {
+        const preferredOrder =
+          Number(String(first.task.id) !== String(preferredTaskId)) -
+          Number(String(second.task.id) !== String(preferredTaskId));
+        if (preferredOrder !== 0) return preferredOrder;
+      }
+
+      const firstOrder = savedOrder.get(String(first.task.id)) ?? savedOrder.size + first.index;
+      const secondOrder = savedOrder.get(String(second.task.id)) ?? savedOrder.size + second.index;
+      return firstOrder - secondOrder;
+    })
+    .map(({ task }) => task);
+}
 
 const filteredTasks = computed(() => {
   const query = searchQuery.value.trim().toLocaleLowerCase();
@@ -205,6 +288,7 @@ onBeforeUnmount(() => {
 async function loadTodoPage(
   page: number,
   showLoading = true,
+  preferredTaskId?: Task["id"],
 ): Promise<boolean> {
   const showInitialLoading = showLoading && loading.value;
 
@@ -237,14 +321,34 @@ async function loadTodoPage(
       next = response.next;
     }
 
-    authStore.tasks = allTasks;
+    archivedTasks.value = readArchivedTasks();
+    const archivedIds = new Set(
+      archivedTasks.value.map((task) => String(task.id)),
+    );
+    const visibleTasks = allTasks.filter(
+      (task) => !archivedIds.has(String(task.id)),
+    );
+    authStore.tasks = orderTasks(visibleTasks, preferredTaskId);
+
+    if (preferredTaskId !== undefined) {
+      try {
+        localStorage.setItem(
+          taskOrderStorageKey(),
+          JSON.stringify(authStore.tasks.map((task) => String(task.id))),
+        );
+      } catch (error) {
+        errorMessage.value = error instanceof Error
+          ? `Task added, but its order could not be saved: ${error.message}`
+          : "Task added, but its order could not be saved.";
+      }
+    }
 
     const pageCount = Math.max(
       1,
       Math.ceil(filteredTasks.value.length / pageSize),
     );
 
-    totalTaskCount.value = allTasks.length;
+    totalTaskCount.value = visibleTasks.length;
     currentPage.value = Math.min(page, pageCount);
 
     return true;
@@ -277,6 +381,170 @@ function goToPage(page: number) {
   }
 
   currentPage.value = page;
+}
+
+function startTaskDrag(event: DragEvent, task: Task) {
+  if (filter.value !== "All" || searchQuery.value.trim()) {
+    event.preventDefault();
+    return;
+  }
+  draggedTaskId.value = task.id;
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", String(task.id));
+  }
+}
+
+function dropTask(event: DragEvent, targetTask: Task) {
+  const sourceId = draggedTaskId.value;
+  draggedTaskId.value = null;
+  if (sourceId === null || sourceId === targetTask.id) return;
+
+  const sourceIndex = authStore.tasks.findIndex((task) => task.id === sourceId);
+  if (sourceIndex < 0) return;
+  const sourceTask = authStore.tasks[sourceIndex];
+  if (!sourceTask) return;
+  if (sourceTask.completed !== targetTask.completed) {
+    showTaskNotice("Reorder tasks within the same status group.");
+    return;
+  }
+
+  const reorderedTasks = [...authStore.tasks];
+  reorderedTasks.splice(sourceIndex, 1);
+  const targetIndex = reorderedTasks.findIndex((task) => task.id === targetTask.id);
+  if (targetIndex < 0) return;
+  const targetElement = event.currentTarget;
+  const insertAfter = targetElement instanceof HTMLElement &&
+    event.clientY >= targetElement.getBoundingClientRect().top + targetElement.getBoundingClientRect().height / 2;
+  reorderedTasks.splice(targetIndex + Number(insertAfter), 0, sourceTask);
+
+  try {
+    localStorage.setItem(
+      taskOrderStorageKey(),
+      JSON.stringify(reorderedTasks.map((task) => String(task.id))),
+    );
+    authStore.tasks = reorderedTasks;
+    showTaskNotice("Task order saved");
+  } catch (error) {
+    errorMessage.value = error instanceof Error
+      ? `Could not save the task order: ${error.message}`
+      : "Could not save the task order.";
+  }
+}
+
+function archiveTask(task: Task) {
+  if (!task.completed) return;
+
+  const nextArchivedTasks = [
+    task,
+    ...archivedTasks.value.filter(
+      (archivedTask) => String(archivedTask.id) !== String(task.id),
+    ),
+  ];
+
+  try {
+    localStorage.setItem(
+      taskArchiveStorageKey(),
+      JSON.stringify(nextArchivedTasks),
+    );
+    archivedTasks.value = nextArchivedTasks;
+    authStore.tasks = authStore.tasks.filter(
+      (currentTask) => String(currentTask.id) !== String(task.id),
+    );
+    totalTaskCount.value = authStore.tasks.length;
+    currentPage.value = Math.min(currentPage.value, totalPages.value);
+    showTaskNotice("Task archived on this device");
+  } catch (error) {
+    errorMessage.value = error instanceof Error
+      ? `Could not archive this task: ${error.message}`
+      : "Could not archive this task.";
+  }
+}
+
+function restoreArchivedTask(taskId: Task["id"]) {
+  const archivedTask = archivedTasks.value.find(
+    (task) => String(task.id) === String(taskId),
+  );
+  if (!archivedTask) return;
+
+  const nextArchivedTasks = archivedTasks.value.filter(
+    (task) => String(task.id) !== String(taskId),
+  );
+
+  try {
+    const restoredTasks = orderTasks(
+      [...authStore.tasks, { ...archivedTask, completed: true }],
+      archivedTask.id,
+    );
+    localStorage.setItem(
+      taskArchiveStorageKey(),
+      JSON.stringify(nextArchivedTasks),
+    );
+    archivedTasks.value = nextArchivedTasks;
+    authStore.tasks = restoredTasks;
+    totalTaskCount.value = authStore.tasks.length;
+    filter.value = "All";
+    searchQuery.value = "";
+    const restoredIndex = filteredTasks.value.findIndex(
+      (task) => String(task.id) === String(archivedTask.id),
+    );
+    currentPage.value = restoredIndex >= 0
+      ? Math.floor(restoredIndex / pageSize) + 1
+      : Math.min(currentPage.value, totalPages.value);
+    archiveModalOpen.value = false;
+    showTaskNotice("Task restored");
+  } catch (error) {
+    errorMessage.value = error instanceof Error
+      ? `Could not restore this task: ${error.message}`
+      : "Could not restore this task.";
+  }
+}
+
+async function deleteArchivedTask(task: Task) {
+  if (saving.value) return;
+
+  saving.value = true;
+  errorMessage.value = "";
+  const previousArchivedTasks = archivedTasks.value;
+  const nextArchivedTasks = previousArchivedTasks.filter(
+    (archivedTask) => String(archivedTask.id) !== String(task.id),
+  );
+
+  try {
+    localStorage.setItem(
+      taskArchiveStorageKey(),
+      JSON.stringify(nextArchivedTasks),
+    );
+    archivedTasks.value = nextArchivedTasks;
+  } catch (storageError) {
+    errorMessage.value = storageError instanceof Error
+      ? `Could not remove this task from the archive: ${storageError.message}`
+      : "Could not remove this task from the archive.";
+    saving.value = false;
+    return;
+  }
+
+  try {
+    await authStore.deleteTodo(task.id);
+    showTaskNotice("Archived task deleted");
+  } catch (deleteError) {
+    try {
+      localStorage.setItem(
+        taskArchiveStorageKey(),
+        JSON.stringify(previousArchivedTasks),
+      );
+      archivedTasks.value = previousArchivedTasks;
+      errorMessage.value = deleteError instanceof Error
+        ? `Could not delete this task: ${deleteError.message}`
+        : "Could not delete this task.";
+    } catch (restoreError) {
+      errorMessage.value = restoreError instanceof Error
+        ? `The task could not be deleted, and its archive entry could not be restored: ${restoreError.message}`
+        : "The task could not be deleted, and its archive entry could not be restored.";
+    }
+  } finally {
+    saving.value = false;
+  }
 }
 
 function showTaskNotice(message: string) {
@@ -638,14 +906,14 @@ async function addTodo() {
   saving.value = true;
 
   try {
-    await authStore.createTodo(title);
+    const createdTask = await authStore.createTodo(title);
 
     newTask.value = "";
     currentPage.value = 1;
     filter.value = "All";
     searchQuery.value = "";
 
-    await loadTodoPage(1);
+    await loadTodoPage(1, true, createdTask.id);
 
     showTaskNotice("Task created");
   } catch {
@@ -1025,6 +1293,21 @@ async function deleteTodo(id: Task["id"]) {
           </button>
         </div>
 
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-indigo-300 hover:text-indigo-700 dark:border-slate-700 dark:text-slate-200 dark:hover:border-indigo-500 dark:hover:text-indigo-300"
+          :aria-label="`Open archived tasks, ${archivedTasks.length} archived`"
+          @click="archiveModalOpen = true"
+        >
+          <svg viewBox="0 0 24 24" fill="none" class="size-4" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4h16v4H4zM6 8v12h12V8m-8 4h4m-4 3h4" />
+          </svg>
+          Archive
+          <span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs dark:bg-slate-800">
+            {{ archivedTasks.length }}
+          </span>
+        </button>
+
         <span v-if="paginatedTasks.length" class="text-xs font-medium text-slate-500 dark:text-slate-100">
           {{ (currentPage - 1) * pageSize + 1 }}–{{ Math.min((currentPage - 1) * pageSize + paginatedTasks.length, filteredTasks.length) }} of {{ filteredTasks.length }} matching
         </span>
@@ -1048,11 +1331,19 @@ async function deleteTodo(id: Task["id"]) {
           </span>
 
           <h3 class="font-bold text-slate-900 dark:text-white">
-            {{ authStore.tasks.length ? "No matching tasks" : "Start with one small task" }}
+            {{ authStore.tasks.length
+              ? "No matching tasks"
+              : archivedTasks.length
+                ? "No active tasks"
+                : "Start with one small task" }}
           </h3>
 
           <p class="mt-2 text-sm text-slate-500 dark:text-slate-200">
-            {{ authStore.tasks.length ? "Try a different filter or search." : "Add your first task above and it will appear here." }}
+            {{ authStore.tasks.length
+              ? "Try a different filter or search."
+              : archivedTasks.length
+                ? "Open your archive to restore a task, or add a new one above."
+                : "Add your first task above and it will appear here." }}
           </p>
         </div>
       </div>
@@ -1066,7 +1357,13 @@ async function deleteTodo(id: Task["id"]) {
         <article
           v-for="task in paginatedTasks"
           :key="task.id"
+          :draggable="filter === 'All' && !searchQuery.trim()"
           class="group flex min-h-20 items-center gap-4 px-5 py-4 transition hover:bg-slate-50/80 dark:hover:bg-slate-800/40 sm:px-6"
+          :class="draggedTaskId === task.id ? 'opacity-50' : ''"
+          @dragstart="startTaskDrag($event, task)"
+          @dragend="draggedTaskId = null"
+          @dragover.prevent
+          @drop.prevent="dropTask($event, task)"
         >
           <template v-if="editingId === task.id">
             <form
@@ -1103,6 +1400,22 @@ async function deleteTodo(id: Task["id"]) {
           </template>
 
           <template v-else>
+            <span
+              v-if="filter === 'All' && !searchQuery.trim()"
+              class="shrink-0 cursor-grab text-slate-400 active:cursor-grabbing dark:text-slate-500"
+              :aria-label="`Drag to reorder ${task.title}`"
+              title="Drag to reorder"
+              aria-hidden="true"
+            >
+              <svg viewBox="0 0 16 16" fill="currentColor" class="size-4">
+                <circle cx="5" cy="3" r="1.25" />
+                <circle cx="11" cy="3" r="1.25" />
+                <circle cx="5" cy="8" r="1.25" />
+                <circle cx="11" cy="8" r="1.25" />
+                <circle cx="5" cy="13" r="1.25" />
+                <circle cx="11" cy="13" r="1.25" />
+              </svg>
+            </span>
             <label class="relative grid size-5 shrink-0 place-items-center">
               <input
                 type="checkbox"
@@ -1137,6 +1450,20 @@ async function deleteTodo(id: Task["id"]) {
             >
               {{ task.completed ? "Complete" : "In progress" }}
             </span>
+
+            <button
+              v-if="task.completed"
+              type="button"
+              :disabled="saving"
+              :aria-label="`Archive ${task.title}`"
+              title="Archive completed task"
+              class="grid size-9 shrink-0 place-items-center rounded-lg bg-transparent text-slate-500 transition hover:bg-transparent hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-300 dark:hover:text-indigo-300"
+              @click="archiveTask(task)"
+            >
+              <svg viewBox="0 0 24 24" fill="none" class="size-4" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4h16v4H4zM6 8v12h12V8m-8 4h4m-4 3h4" />
+              </svg>
+            </button>
 
             <button
               type="button"
@@ -1196,6 +1523,86 @@ async function deleteTodo(id: Task["id"]) {
         </button>
       </nav>
     </section>
+
+    <div
+      v-if="archiveModalOpen"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4"
+      @click.self="archiveModalOpen = false"
+    >
+      <section
+        class="flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="archive-modal-title"
+        @keydown.esc="archiveModalOpen = false"
+      >
+        <header class="flex items-start justify-between gap-4 border-b border-slate-100 p-5 dark:border-slate-800 sm:p-6">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-[0.18em] text-indigo-600 dark:text-indigo-300">
+              Stored on this device
+            </p>
+            <h2 id="archive-modal-title" class="mt-2 text-xl font-bold text-slate-950 dark:text-white">
+              Archived tasks
+            </h2>
+          </div>
+          <button
+            type="button"
+            aria-label="Close archived tasks"
+            class="grid size-10 shrink-0 place-items-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            @click="archiveModalOpen = false"
+          >
+            ✕
+          </button>
+        </header>
+
+        <div class="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">
+          <p v-if="errorMessage" role="alert" class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">
+            {{ errorMessage }}
+          </p>
+
+          <p v-if="!archivedTasks.length" class="rounded-2xl border border-dashed border-slate-300 px-5 py-10 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-300">
+            No archived tasks. Archive a completed task to keep it here.
+          </p>
+
+          <ul v-else class="divide-y divide-slate-100 dark:divide-slate-800">
+            <li
+              v-for="task in archivedTasks"
+              :key="task.id"
+              class="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0"
+            >
+              <div class="min-w-0">
+                <p class="break-words text-sm font-semibold text-slate-800 line-through dark:text-slate-100">
+                  {{ task.title }}
+                </p>
+                <p class="mt-1 text-xs text-emerald-700 dark:text-emerald-300">
+                  Completed · archived locally
+                </p>
+              </div>
+              <div class="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  :disabled="saving"
+                  class="rounded-xl bg-indigo-700 px-3 py-2 text-sm font-bold text-white transition hover:bg-indigo-600 disabled:cursor-wait disabled:opacity-50"
+                  :aria-label="`Restore ${task.title} as completed`"
+                  @click="restoreArchivedTask(task.id)"
+                >
+                  Restore
+                </button>
+                <button
+                  type="button"
+                  :disabled="saving"
+                  class="rounded-xl border border-rose-200 px-3 py-2 text-sm font-bold text-rose-700 transition hover:bg-rose-50 disabled:cursor-wait disabled:opacity-50 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/40"
+                  :aria-label="`Permanently delete ${task.title}`"
+                  @click="deleteArchivedTask(task)"
+                >
+                  {{ saving ? "Deleting…" : "Delete" }}
+                </button>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </section>
+    </div>
   </section>
 </template>
 
