@@ -116,7 +116,7 @@ async function handleLogout() {
             :to="{ name: 'Login' }"
             title="Sign in"
             aria-label="Sign in"
-            class="header-icon-control grid size-9 shrink-0 place-items-center rounded-full p-0 leading-none text-blue-700 transition hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:text-blue-300 dark:hover:text-blue-200 dark:focus-visible:outline-blue-300"
+            class="header-icon-control header-action-icon text-blue-700 dark:text-blue-300"
             :style="{ color: darkMode ? '#60a5fa' : '#2563eb' }"
           >
             <svg viewBox="0 0 24 24" fill="none" class="block size-5" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -130,7 +130,7 @@ async function handleLogout() {
             :title="darkMode ? 'Switch to light mode' : 'Switch to dark mode'"
             :aria-label="darkMode ? 'Switch to light mode' : 'Switch to dark mode'"
             :aria-pressed="darkMode"
-            class="header-icon-control grid size-9 shrink-0 place-items-center rounded-full p-0 leading-none text-blue-700 transition hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:text-blue-300 dark:hover:text-blue-200 dark:focus-visible:outline-blue-300"
+            class="header-icon-control header-action-icon text-blue-700 dark:text-blue-300"
             :style="{ color: darkMode ? '#60a5fa' : '#2563eb' }"
             @click="darkMode = !darkMode"
           >
@@ -139,7 +139,7 @@ async function handleLogout() {
               <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
             </svg>
             <svg v-else viewBox="0 0 24 24" fill="none" class="block size-5" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.7 8.7 0 1 0 20.2 15.1Z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.463.402.807a6.5 6.5 0 0 0 8.268 8.268c.344-.215.829-.003.807.397Z" />
             </svg>
           </button>
         </div>
@@ -192,7 +192,7 @@ async function handleLogout() {
         </svg>
         <span class="max-w-20 truncate text-[10px] font-semibold text-slate-600 dark:text-white">{{ userLabel }}</span>
       </router-link>
-      <button type="button" title="Sign out" aria-label="Sign out" class="header-icon-control grid size-10 place-items-center text-blue-700 transition hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:text-blue-300 dark:hover:text-blue-200 dark:focus-visible:outline-blue-300" :style="{ color: darkMode ? '#60a5fa' : '#2563eb' }" @click="handleLogout">
+      <button type="button" title="Sign out" aria-label="Sign out" class="header-icon-control header-action-icon text-blue-700 dark:text-blue-300" :style="{ color: darkMode ? '#60a5fa' : '#2563eb' }" @click="handleLogout">
         <svg viewBox="0 0 24 24" fill="none" class="block size-6" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" d="M9 8V5.75A1.75 1.75 0 0 1 10.75 4h7.5A1.75 1.75 0 0 1 20 5.75v12.5A1.75 1.75 0 0 1 18.25 20h-7.5A1.75 1.75 0 0 1 9 18.25V16M14 12H4m0 0 3.5-3.5M4 12l3.5 3.5" />
         </svg>
@@ -203,7 +203,7 @@ async function handleLogout() {
         :title="darkMode ? 'Switch to light mode' : 'Switch to dark mode'"
         :aria-label="darkMode ? 'Switch to light mode' : 'Switch to dark mode'"
         :aria-pressed="darkMode"
-        class="header-icon-control grid size-10 place-items-center text-blue-700 transition hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:text-blue-300 dark:hover:text-blue-200 dark:focus-visible:outline-blue-300"
+        class="header-icon-control header-action-icon text-blue-700 dark:text-blue-300"
         :style="{ color: darkMode ? '#60a5fa' : '#2563eb' }"
         @click="darkMode = !darkMode"
       >
@@ -212,7 +212,7 @@ async function handleLogout() {
           <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
         </svg>
         <svg v-else viewBox="0 0 24 24" fill="none" class="block size-6" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.7 8.7 0 1 0 20.2 15.1Z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.463.402.807a6.5 6.5 0 0 0 8.268 8.268c.344-.215.829-.003.807.397Z" />
         </svg>
         <span class="sr-only">{{ darkMode ? "Switch to light mode" : "Switch to dark mode" }}</span>
       </button>
@@ -244,13 +244,51 @@ async function handleLogout() {
   box-shadow: none;
 }
 
+.header-action-icon {
+  display: grid;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  margin: 0;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  font-size: 0;
+  line-height: 0;
+  text-align: center;
+  text-decoration: none;
+  vertical-align: middle;
+}
+
+.header-action-icon svg {
+  display: block;
+  flex: none;
+}
+
+.header-action-icon:hover,
+.header-action-icon:focus,
+.header-action-icon:active {
+  background: transparent;
+  box-shadow: none;
+}
+
+.header-action-icon:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
 .header-icon-control svg {
   display: block;
   flex: none;
 }
 
 .header-icon-control:hover,
-.header-icon-control:focus-visible {
+.header-icon-control:focus-visible,
+.header-icon-control:active {
   background: transparent;
   box-shadow: none;
 }

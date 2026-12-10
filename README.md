@@ -30,6 +30,6 @@ Open `http://localhost:8080`. To use a non-default Channels URL, also pass `--bu
 
 The Render blueprint is in `render.yaml`. Because Vite embeds `VITE_*` values during the image build, changing the API or WebSocket URL requires a new deployment.
 
-Configure the Django deployment separately to accept the frontend's Render origin for CORS/CSRF as appropriate, and ensure the Channels endpoint is publicly reachable over `wss://` in production.
+Configure the Django deployment separately to allow the frontend's Render origin and the `Authorization` header through CORS, and ensure the Channels endpoint is publicly reachable over `wss://` in production.
 
 Render does not provide Kubernetes clusters. This repository configures Docker and Render deployment only; it does not include Kubernetes manifests.

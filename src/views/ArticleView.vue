@@ -802,12 +802,11 @@ async function saveArticle() {
     active: form.active,
   };
   try {
-    const config = { withCredentials: true };
     const pageToLoad = editingArticle.value ? currentPage.value : 1;
     if (editingArticle.value) {
-      await api.patch(`/articles/${editingArticle.value.id}/`, payload, config);
+      await api.patch(`/articles/${editingArticle.value.id}/`, payload);
     } else {
-      await api.post("/articles/", payload, config);
+      await api.post("/articles/", payload);
     }
     modalOpen.value = false;
     await refreshArticleData(pageToLoad);
@@ -830,9 +829,7 @@ async function deleteArticle() {
       currentPage.value,
       Math.max(1, Math.ceil((totalArticles.value - 1) / pageSize)),
     );
-    await api.delete(`/articles/${editingArticle.value.id}/`, {
-      withCredentials: true
-    });
+    await api.delete(`/articles/${editingArticle.value.id}/`);
     modalOpen.value = false;
     await refreshArticleData(pageToLoad);
   } catch (deleteError) {

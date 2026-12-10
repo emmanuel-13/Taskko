@@ -86,9 +86,9 @@
 import { ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import type { Article } from "../types";
+import api from "../api/axios";
 
 const route = useRoute();
-const API_URL = import.meta.env.VITE_ENV_API;
 const article = ref<Article | null>(null);
 const loading = ref(false);
 const error = ref("");
@@ -103,15 +103,7 @@ async function fetchDetails(id = String(route.params.id)) {
   article.value = null;
 
   try {
-    const response = await fetch(`${API_URL}/articles/${encodeURIComponent(id)}/`, {
-      credentials: "include",
-    });
-
-    if (!response.ok) {
-      throw new Error(`The server responded with ${response.status}.`);
-    }
-
-    const data = await response.json() as Article;
+    const { data } = await api.get<Article>(`/articles/${encodeURIComponent(id)}/`);
     if (request === activeRequest) {
       if (data.active !== true) {
         unpublished.value = true;
