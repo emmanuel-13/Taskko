@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: tasks-list-frontend
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    envVars:
+      - key: VITE_ENV_API
+        sync: false
