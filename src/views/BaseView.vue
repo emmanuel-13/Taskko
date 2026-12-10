@@ -67,7 +67,7 @@ async function handleLogout() {
   <div class="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-300 dark:bg-slate-950 dark:text-slate-100">
     <p
       v-if="logoutMessage"
-      class="fixed right-4 top-4 z-[60] rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-emerald-800 shadow-xl shadow-slate-950/15 dark:border-emerald-900 dark:bg-slate-900 dark:text-emerald-300"
+      class="fixed right-4 top-4 z-60 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-emerald-800 shadow-xl shadow-slate-950/15 dark:border-emerald-900 dark:bg-slate-900 dark:text-emerald-300"
       role="status"
       aria-live="polite"
     >

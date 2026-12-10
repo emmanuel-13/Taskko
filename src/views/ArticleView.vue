@@ -1,6 +1,6 @@
 <template>
   <section class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
-    <header class="relative mb-10 overflow-hidden rounded-[2rem] border border-slate-200 bg-slate-100 px-6 py-10 text-slate-900 shadow-xl shadow-slate-900/5 dark:border-slate-800 dark:bg-slate-950 dark:text-white sm:px-10 sm:py-14">
+    <header class="relative mb-10 overflow-hidden rounded-4xl border border-slate-200 bg-slate-100 px-6 py-10 text-slate-900 shadow-xl shadow-slate-900/5 dark:border-slate-800 dark:bg-slate-950 dark:text-white sm:px-10 sm:py-14">
       <div class="absolute -right-20 -top-32 size-96 rounded-full border border-slate-300/60 dark:border-white/10"></div>
       <div class="absolute -right-2 -top-20 size-72 rounded-full border border-slate-300/60 dark:border-white/10"></div>
       <div class="absolute right-24 top-14 size-24 rounded-3xl border border-slate-300/60 bg-slate-200/50 backdrop-blur dark:border-white/10 dark:bg-white/5"></div>
@@ -301,7 +301,6 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import type { Article } from "../types";
 import ArticleList from "../components/ArticleList.vue";
 import api from "../api/axios";
-import { getCSRFToken } from "../utils/csrf";
 import { useAuthStore } from "../store/auth";
 
 interface ArticlePage {
@@ -803,7 +802,7 @@ async function saveArticle() {
     active: form.active,
   };
   try {
-    const config = { withCredentials: true, headers: { "X-CSRFToken": getCSRFToken() } };
+    const config = { withCredentials: true };
     const pageToLoad = editingArticle.value ? currentPage.value : 1;
     if (editingArticle.value) {
       await api.patch(`/articles/${editingArticle.value.id}/`, payload, config);
@@ -832,8 +831,7 @@ async function deleteArticle() {
       Math.max(1, Math.ceil((totalArticles.value - 1) / pageSize)),
     );
     await api.delete(`/articles/${editingArticle.value.id}/`, {
-      withCredentials: true,
-      headers: { "X-CSRFToken": getCSRFToken() },
+      withCredentials: true
     });
     modalOpen.value = false;
     await refreshArticleData(pageToLoad);

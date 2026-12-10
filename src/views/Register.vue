@@ -92,8 +92,8 @@ async function handlePhoneVerified() {
 
 <template>
   <section class="mx-auto flex min-h-[calc(100vh-9rem)] max-w-7xl items-center justify-center px-4 py-10 sm:px-6 lg:px-8">
-    <div class="grid w-full max-w-6xl overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-2xl shadow-slate-900/10 dark:border-slate-800 dark:bg-slate-900 lg:grid-cols-[0.88fr_1.12fr]">
-      <aside class="relative hidden min-h-[760px] flex-col justify-between overflow-hidden bg-[#e6e8df] p-10 text-slate-900 dark:bg-[#202a23] dark:text-white lg:flex">
+    <div class="grid w-full max-w-6xl overflow-hidden rounded-4xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/10 dark:border-slate-800 dark:bg-slate-900 lg:grid-cols-[0.88fr_1.12fr]">
+      <aside class="relative hidden min-h-190 flex-col justify-between overflow-hidden bg-[#e6e8df] p-10 text-slate-900 dark:bg-[#202a23] dark:text-white lg:flex">
         <div class="pointer-events-none absolute -right-24 -top-20 size-80 rounded-full border border-slate-400/30 dark:border-white/10"></div>
         <div class="pointer-events-none absolute -right-5 top-16 size-52 rounded-full border border-slate-400/30 dark:border-white/10"></div>
         <div class="relative flex items-center gap-3">

@@ -31,6 +31,8 @@ const editingInput = ref<HTMLInputElement | null>(null);
 const draggedTaskId = ref<Task["id"] | null>(null);
 const archivedTasks = ref<Task[]>([]);
 const archiveModalOpen = ref(false);
+const pendingDeleteTask = ref<Task | null>(null);
+const pendingDeleteFromArchive = ref(false);
 const currentPage = ref(1);
 const pageSize = 3;
 const totalTaskCount = ref(0);
@@ -1019,6 +1021,32 @@ async function deleteTodo(id: Task["id"]) {
     saving.value = false;
   }
 }
+
+function requestTaskDeletion(task: Task, fromArchive = false) {
+  if (saving.value) return;
+
+  pendingDeleteTask.value = task;
+  pendingDeleteFromArchive.value = fromArchive;
+}
+
+function cancelTaskDeletion() {
+  pendingDeleteTask.value = null;
+  pendingDeleteFromArchive.value = false;
+}
+
+async function confirmTaskDeletion() {
+  const task = pendingDeleteTask.value;
+  if (!task || saving.value) return;
+
+  const fromArchive = pendingDeleteFromArchive.value;
+  cancelTaskDeletion();
+
+  if (fromArchive) {
+    await deleteArchivedTask(task);
+  } else {
+    await deleteTodo(task.id);
+  }
+}
 </script>
 
 <template>
@@ -1033,7 +1061,7 @@ async function deleteTodo(id: Task["id"]) {
     >
       <div
         v-if="taskNotice"
-        class="fixed right-4 top-4 z-[60] flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 shadow-xl shadow-slate-950/15 dark:border-emerald-900 dark:bg-slate-900 dark:text-slate-100"
+        class="fixed right-4 top-4 z-60 flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 shadow-xl shadow-slate-950/15 dark:border-emerald-900 dark:bg-slate-900 dark:text-slate-100"
         role="status"
         aria-live="polite"
       >
@@ -1434,7 +1462,7 @@ async function deleteTodo(id: Task["id"]) {
             <span
               :aria-label="`Edit ${task.title}`"
               tabindex="0"
-              class="min-w-0 flex-1 cursor-text break-words text-sm font-medium outline-none decoration-dotted underline-offset-4 hover:text-indigo-700 hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:text-indigo-300"
+              class="min-w-0 flex-1 cursor-text wrap-break-word text-sm font-medium outline-none decoration-dotted underline-offset-4 hover:text-indigo-700 hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:text-indigo-300"
               :class="task.completed ? 'text-slate-500 line-through dark:text-slate-200' : 'text-slate-800 dark:text-white'"
               @click="startEditing(task)"
               @keydown.enter.prevent="startEditing(task)"
@@ -1471,7 +1499,7 @@ async function deleteTodo(id: Task["id"]) {
               :aria-label="`Delete ${task.title}`"
               title="Delete task"
               class="task-delete-button"
-              @click="deleteTodo(task.id)"
+              @click="requestTaskDeletion(task)"
             >
               <svg viewBox="0 0 24 24" fill="none" class="size-4" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3" />
@@ -1571,7 +1599,7 @@ async function deleteTodo(id: Task["id"]) {
               class="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0"
             >
               <div class="min-w-0">
-                <p class="break-words text-sm font-semibold text-slate-800 line-through dark:text-slate-100">
+                <p class="wrap-break-word text-sm font-semibold text-slate-800 line-through dark:text-slate-100">
                   {{ task.title }}
                 </p>
                 <p class="mt-1 text-xs text-emerald-700 dark:text-emerald-300">
@@ -1593,13 +1621,55 @@ async function deleteTodo(id: Task["id"]) {
                   :disabled="saving"
                   class="rounded-xl border border-rose-200 px-3 py-2 text-sm font-bold text-rose-700 transition hover:bg-rose-50 disabled:cursor-wait disabled:opacity-50 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/40"
                   :aria-label="`Permanently delete ${task.title}`"
-                  @click="deleteArchivedTask(task)"
+                  @click="requestTaskDeletion(task, true)"
                 >
                   {{ saving ? "Deleting…" : "Delete" }}
                 </button>
               </div>
             </li>
           </ul>
+        </div>
+      </section>
+    </div>
+
+    <div
+      v-if="pendingDeleteTask"
+      class="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/70 p-4"
+      @click.self="cancelTaskDeletion"
+    >
+      <section
+        class="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900 sm:p-8"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-task-title"
+        @keydown.esc="cancelTaskDeletion"
+      >
+        <p class="text-xs font-bold uppercase tracking-[0.18em] text-rose-700 dark:text-rose-300">
+          This cannot be undone
+        </p>
+        <h2 id="delete-task-title" class="mt-2 text-xl font-bold text-slate-950 dark:text-white">
+          Are you sure you want to delete this task?
+        </h2>
+        <p class="mt-3 break-words text-sm text-slate-600 dark:text-slate-200">
+          “{{ pendingDeleteTask.title }}” will be permanently deleted.
+        </p>
+        <div class="mt-6 flex justify-end gap-3">
+          <button
+            type="button"
+            :disabled="saving"
+            class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            @click="cancelTaskDeletion"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            :disabled="saving"
+            class="rounded-xl bg-rose-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-600 disabled:cursor-wait disabled:opacity-50"
+            @click="confirmTaskDeletion"
+          >
+            {{ saving ? "Deleting…" : "Delete task" }}
+          </button>
         </div>
       </section>
     </div>
