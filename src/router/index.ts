@@ -5,6 +5,8 @@ import ArticleView from "../views/ArticleView.vue";
 import ArticleDetail from "../views/ArticleDetail.vue";
 import ProfileView from "../views/ProfileView.vue";
 import Login from "../views/Login.vue";
+import NotFound from "../views/NotFound.vue";
+import ServerError from "../views/ServerError.vue";
 // import RegisterView from "../views/RegisterView.vue";
 import { useAuthStore } from "../store/auth.ts";
 import Register from "../views/Register.vue";
@@ -44,6 +46,15 @@ const route = [{
         meta: {
             guestOnly: true
         }
+    },
+    {
+        path: "/404", name: "NotFound", component: NotFound
+    },
+    {
+        path: "/500", name: "ServerError", component: ServerError
+    },
+    {
+        path: "/:pathMatch(.*)*", redirect: { name: "NotFound" }
     },
 ]
 }]
