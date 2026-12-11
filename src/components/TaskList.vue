@@ -962,6 +962,10 @@ async function startEditing(task: Task) {
   editingInput.value?.select();
 }
 
+function setEditingInput(element: unknown) {
+  editingInput.value = element instanceof HTMLInputElement ? element : null;
+}
+
 function cancelEditing() {
   editingId.value = null;
   editingTitle.value = "";
@@ -1399,7 +1403,7 @@ async function confirmTaskDeletion() {
               @submit.prevent="saveTodo(task.id)"
             >
               <input
-                ref="editingInput"
+                :ref="setEditingInput"
                 v-model="editingTitle"
                 :aria-label="`Edit ${task.title}`"
                 :disabled="saving"
@@ -1424,6 +1428,24 @@ async function confirmTaskDeletion() {
               <span v-else class="hidden shrink-0 text-xs text-slate-500 dark:text-slate-100 sm:inline">
                 Enter to save · Esc to cancel
               </span>
+
+              <div class="flex shrink-0 items-center gap-2 sm:hidden">
+                <button
+                  type="button"
+                  :disabled="saving"
+                  class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                  @click="cancelEditing"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  :disabled="saving"
+                  class="rounded-lg bg-indigo-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-indigo-600 disabled:cursor-wait disabled:opacity-50"
+                >
+                  Save
+                </button>
+              </div>
             </form>
           </template>
 

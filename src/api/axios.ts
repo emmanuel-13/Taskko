@@ -275,6 +275,15 @@ function saveTokens(
     return tokens.access;
 }
 
+function isInvalidTokenResponse(error: unknown): boolean {
+    if (!axios.isAxiosError(error)) return false;
+
+    const data = error.response?.data;
+    if (!data || typeof data !== "object") return false;
+
+    return "code" in data && data.code === "token_not_valid";
+}
+
 export async function ensureFreshAccessToken(): Promise<string> {
     const accessToken = localStorage.getItem("access_token");
     const refreshToken = localStorage.getItem("refresh_token");
@@ -340,9 +349,11 @@ api.interceptors.response.use(
             error.config as RetriableRequestConfig | undefined;
 
         const requestUrl = originalRequest?.url ?? "";
+        const invalidToken =
+            error.response?.status === 403 && isInvalidTokenResponse(error);
 
         if (
-            error.response?.status !== 401 ||
+            (error.response?.status !== 401 && !invalidToken) ||
             !originalRequest ||
             originalRequest._retry ||
             requestUrl.includes("/rest-auth/login/") ||
