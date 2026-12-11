@@ -10,6 +10,7 @@ const route = useRoute();
 const router = useRouter();
 const darkMode = ref(false);
 const logoutMessage = ref("");
+const accountControlsOpen = ref(true);
 let logoutMessageTimeout: number | undefined;
 
 const taskPageActive = computed(() => route.name === "Home");
@@ -183,38 +184,56 @@ async function handleLogout() {
       </router-link>
     </nav>
 
-    <div v-if="authStore.isAuthenticated" class="fixed bottom-5 right-0 z-50 flex flex-col items-center gap-2" aria-label="Account and display controls">
-      <router-link :to="{ name: 'Profile' }" :aria-label="`Edit profile for ${userLabel}`" title="Profile settings" class="header-icon-control flex flex-col items-center justify-center gap-1 rounded-full text-indigo-800 outline-none transition hover:text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-indigo-200 dark:hover:text-indigo-100">
-        <img v-if="profileAvatarUrl" :src="profileAvatarUrl" alt="" class="size-10 rounded-full object-cover" />
-        <svg v-else viewBox="0 0 24 24" fill="none" class="size-10" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-          <circle cx="12" cy="8" r="3.25" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M5.5 20c.7-3.1 3-5 6.5-5s5.8 1.9 6.5 5" />
-        </svg>
-        <span class="max-w-20 truncate text-[10px] font-semibold text-slate-600 dark:text-white">{{ userLabel }}</span>
-      </router-link>
-      <button type="button" title="Sign out" aria-label="Sign out" class="header-icon-control header-action-icon text-blue-700 dark:text-blue-300" :style="{ color: darkMode ? '#60a5fa' : '#2563eb' }" @click="handleLogout">
-        <svg viewBox="0 0 24 24" fill="none" class="block size-6" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9 8V5.75A1.75 1.75 0 0 1 10.75 4h7.5A1.75 1.75 0 0 1 20 5.75v12.5A1.75 1.75 0 0 1 18.25 20h-7.5A1.75 1.75 0 0 1 9 18.25V16M14 12H4m0 0 3.5-3.5M4 12l3.5 3.5" />
-        </svg>
-        <span class="sr-only">Sign out</span>
-      </button>
+    <div v-if="authStore.isAuthenticated" class="fixed bottom-5 right-4 z-50 flex flex-col items-end gap-2" aria-label="Account and display controls">
+      <Transition name="account-dock">
+        <div v-if="accountControlsOpen" id="account-controls-panel" class="account-controls-panel">
+          <router-link :to="{ name: 'Profile' }" :aria-label="`Edit profile for ${userLabel}`" title="Profile settings" class="header-icon-control flex flex-col items-center justify-center gap-1 rounded-xl px-2 py-1 text-indigo-800 outline-none transition hover:bg-indigo-50 hover:text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-indigo-200 dark:hover:bg-slate-800 dark:hover:text-indigo-100">
+            <img v-if="profileAvatarUrl" :src="profileAvatarUrl" alt="" class="size-10 rounded-full object-cover" />
+            <svg v-else viewBox="0 0 24 24" fill="none" class="size-10" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <circle cx="12" cy="8" r="3.25" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5.5 20c.7-3.1 3-5 6.5-5s5.8 1.9 6.5 5" />
+            </svg>
+            <span class="max-w-20 truncate text-[10px] font-semibold text-slate-600 dark:text-white">{{ userLabel }}</span>
+          </router-link>
+          <button type="button" title="Sign out" aria-label="Sign out" class="header-icon-control header-action-icon text-blue-700 dark:text-blue-300" :style="{ color: darkMode ? '#60a5fa' : '#2563eb' }" @click="handleLogout">
+            <svg viewBox="0 0 24 24" fill="none" class="block size-6" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 8V5.75A1.75 1.75 0 0 1 10.75 4h7.5A1.75 1.75 0 0 1 20 5.75v12.5A1.75 1.75 0 0 1 18.25 20h-7.5A1.75 1.75 0 0 1 9 18.25V16M14 12H4m0 0 3.5-3.5M4 12l3.5 3.5" />
+            </svg>
+            <span class="sr-only">Sign out</span>
+          </button>
+          <button
+            type="button"
+            :title="darkMode ? 'Switch to light mode' : 'Switch to dark mode'"
+            :aria-label="darkMode ? 'Switch to light mode' : 'Switch to dark mode'"
+            :aria-pressed="darkMode"
+            class="header-icon-control header-action-icon text-blue-700 dark:text-blue-300"
+            :style="{ color: darkMode ? '#60a5fa' : '#2563eb' }"
+            @click="darkMode = !darkMode"
+          >
+            <svg v-if="darkMode" viewBox="0 0 24 24" fill="none" class="block size-6" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+            </svg>
+            <svg v-else viewBox="0 0 24 24" fill="none" class="block size-6" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.463.402.807a6.5 6.5 0 0 0 8.268 8.268c.344-.215.829-.003.807.397Z" />
+            </svg>
+            <span class="sr-only">{{ darkMode ? "Switch to light mode" : "Switch to dark mode" }}</span>
+          </button>
+        </div>
+      </Transition>
+
       <button
         type="button"
-        :title="darkMode ? 'Switch to light mode' : 'Switch to dark mode'"
-        :aria-label="darkMode ? 'Switch to light mode' : 'Switch to dark mode'"
-        :aria-pressed="darkMode"
-        class="header-icon-control header-action-icon text-blue-700 dark:text-blue-300"
-        :style="{ color: darkMode ? '#60a5fa' : '#2563eb' }"
-        @click="darkMode = !darkMode"
+        class="account-controls-toggle"
+        :aria-expanded="accountControlsOpen"
+        aria-controls="account-controls-panel"
+        :aria-label="accountControlsOpen ? 'Close account controls' : 'Open account controls'"
+        :title="accountControlsOpen ? 'Close account controls' : 'Open account controls'"
+        @click="accountControlsOpen = !accountControlsOpen"
       >
-        <svg v-if="darkMode" viewBox="0 0 24 24" fill="none" class="block size-6" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-          <circle cx="12" cy="12" r="4" />
-          <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+        <svg viewBox="0 0 24 24" fill="none" class="size-5" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" :d="accountControlsOpen ? 'm6 9 6 6 6-6' : 'm6 15 6-6 6 6'" />
         </svg>
-        <svg v-else viewBox="0 0 24 24" fill="none" class="block size-6" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.463.402.807a6.5 6.5 0 0 0 8.268 8.268c.344-.215.829-.003.807.397Z" />
-        </svg>
-        <span class="sr-only">{{ darkMode ? "Switch to light mode" : "Switch to dark mode" }}</span>
       </button>
     </div>
 
@@ -291,5 +310,80 @@ async function handleLogout() {
 .header-icon-control:active {
   background: transparent;
   box-shadow: none;
+}
+
+.account-controls-panel {
+  display: flex;
+  max-height: 300px;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  overflow: hidden;
+  padding: 0.5rem;
+  border: 1px solid rgb(203 213 225 / 0.85);
+  border-radius: 1.25rem;
+  background: rgb(255 255 255 / 0.94);
+  box-shadow: 0 14px 35px rgb(15 23 42 / 0.16);
+  backdrop-filter: blur(14px);
+  transform-origin: bottom center;
+}
+
+.account-controls-toggle {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid rgb(203 213 225 / 0.85);
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.94);
+  color: rgb(29 78 216);
+  box-shadow: 0 8px 22px rgb(15 23 42 / 0.14);
+  backdrop-filter: blur(14px);
+  cursor: pointer;
+  transition:
+    transform 180ms ease,
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.account-controls-toggle:hover {
+  transform: translateY(-2px);
+  background: rgb(239 246 255);
+}
+
+.account-controls-toggle:focus-visible {
+  outline: 2px solid rgb(99 102 241);
+  outline-offset: 3px;
+}
+
+.account-dock-enter-active,
+.account-dock-leave-active {
+  transition:
+    opacity 220ms ease,
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    max-height 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    padding 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.account-dock-enter-from,
+.account-dock-leave-to {
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  opacity: 0;
+  transform: translateY(12px) scale(0.94);
+}
+
+:global(.dark) .account-controls-panel,
+:global(.dark) .account-controls-toggle {
+  border-color: rgb(51 65 85);
+  background: rgb(30 41 59 / 0.96);
+  color: rgb(147 197 253);
+  box-shadow: 0 14px 35px rgb(0 0 0 / 0.36);
+}
+
+:global(.dark) .account-controls-toggle:hover {
+  background: rgb(51 65 85);
 }
 </style>
